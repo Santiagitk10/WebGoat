@@ -4,6 +4,7 @@
  */
 package org.owasp.webgoat.container.users;
 
+import java.util.regex.Pattern;
 import java.security.SecureRandom;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -40,6 +41,8 @@ public class AdminController {
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$";
   private static final int TEMP_PASSWORD_LENGTH = 12;
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    // Same username rules as registration: 6-45 chars, lowercase letters, digits and -
+  private static final Pattern VALID_USERNAME = Pattern.compile("[a-z0-9-]{6,45}");
 
   private final UserService userService;
   private final UserProgressRepository userProgressRepository;
@@ -84,6 +87,10 @@ public class AdminController {
   @GetMapping("/users/{username}")
   @PreAuthorize("hasAuthority('WEBGOAT_ADMIN')")
   public ResponseEntity<UserDetail> userDetail(@PathVariable String username) {
+    // Input validation: reject usernames that can't be real
+    if (!VALID_USERNAME.matcher(username).matches()) {
+      return ResponseEntity.badRequest().build();
+    }
     WebGoatUser user =
         userService.getAllUsers().stream()
             .filter(u -> u.getUsername().equals(username))
